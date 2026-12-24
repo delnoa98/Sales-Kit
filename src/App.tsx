@@ -1,4 +1,3 @@
-import * as Sharing from 'expo-sharing';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -8,8 +7,9 @@ import { overdue, type Quote } from './logic';
 import { MapScreen } from './MapScreen';
 import { MeasureScreen } from './MeasureScreen';
 import { allowReminders, onReminderTap, syncReminders } from './notify';
-import { fileUri, load, save } from './storage';
+import { load, save } from './storage';
 import { C, Chip, ui } from './ui';
+import { useHouses, type BackupState } from './useHouses';
 import { WebTab, type WebHandle } from './WebTab';
 
 type Tab = 'kit' | 'map' | 'measure' | 'cc' | 'bp' | 'vip';
@@ -24,6 +24,8 @@ export default function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  const [passcode, setPasscode] = useState('');
+  const pins = useHouses(passcode);
   const kit = useRef<WebHandle>(null);
   const kitReady = useRef(false);
   const pending = useRef<string | null>(null);
@@ -76,11 +78,12 @@ export default function App() {
                 if (!e.nativeEvent.url.startsWith(KIT_URL)) return;
                 let m; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
                 if (m.t === 'quotes' && Array.isArray(m.quotes)) { setQuotes(m.quotes); save('quotes', m.quotes); }
+                if (m.t === 'code' && typeof m.code === 'string') setPasscode(m.code);
                 if (m.t === 'present') setPresenting(!!m.on);
                 if (m.t === 'tab' && ['cc', 'bp', 'vip'].includes(m.tab)) go(m.tab);
               }} />
           </Pane>
-          {opened.includes('map') && <Pane show={tab === 'map'}><MapScreen quotes={quotes} onQuote={(h) => inKit(startQuote(h))} onOpenQuotes={() => inKit(openQuotes)} /></Pane>}
+          {opened.includes('map') && <Pane show={tab === 'map'}><MapScreen quotes={quotes} houses={pins.houses} keep={pins.keep} remove={pins.remove} onQuote={(h) => inKit(startQuote(h))} onOpenQuotes={() => inKit(openQuotes)} /></Pane>}
           {tab === 'measure' && <MeasureScreen onUse={(notes) => inKit(startQuote({ notes }))} />}
           {(['cc', 'bp', 'vip'] as const).map((k) => opened.includes(k) && <Pane key={k} show={tab === k}><WebTab url={DEFAULT_LINKS[k]} bar /></Pane>)}
         </View>
@@ -99,18 +102,24 @@ export default function App() {
               }} />
             </View>
             <View style={ui.row}>{[8, 9, 10, 12, 17].map((h) => <Chip key={h} label={h === 12 ? '12 pm' : h > 12 ? `${h - 12} pm` : `${h} am`} color={C.go} on={settings.hour === h} onPress={() => change({ ...settings, hour: h })} />)}</View>
-            <Text style={ui.dim}>Your map pins are only on this phone. Back them up before deleting the app.</Text>
-            <Pressable style={ui.ghost} onPress={async () => {
-              const houses = await load('houses', []);
-              if (!houses.length) return Alert.alert('Nothing to back up yet', 'Log a house on the map first.');
-              await Sharing.shareAsync(fileUri('houses'), { mimeType: 'application/json', dialogTitle: 'Back up map pins' });
-            }}><Text style={ui.ghostText}>Back up map pins</Text></Pressable>
+            <View style={[ui.row, { justifyContent: 'space-between' }]}>
+              <Text style={ui.body}>Map backup</Text>
+              <Pressable hitSlop={8} onPress={pins.sync}><Text style={ui.link}>Back up now</Text></Pressable>
+            </View>
+            <Text style={ui.dim}>{BACKUP[pins.state]}</Text>
           </View>
         )}
       </Modal>
     </SafeAreaProvider>
   );
 }
+const BACKUP: Record<BackupState, string> = {
+  nocode: 'Off. Type your sync passcode in the Kit tab\'s settings to back up your pins and see them on your iPad.',
+  badcode: "The sync passcode in the Kit tab's settings isn't right, so your pins aren't backing up.",
+  working: 'Backing up…',
+  saved: 'Your pins are backed up. Any device with your sync passcode shows them.',
+  offline: "No connection. Your pins are safe on this phone and will back up when you're online.",
+};
 const Pane = ({ show, children }: { show: boolean; children: React.ReactNode }) => <View style={[StyleSheet.absoluteFill, !show && { display: 'none' }]}>{children}</View>;
 const s = StyleSheet.create({
   tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line },

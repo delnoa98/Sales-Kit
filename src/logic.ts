@@ -89,3 +89,9 @@ export function overdue(quotes: Quote[], now = new Date()) {
   const today = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
   return quotes.filter((q) => q.fu && q.fu <= today && quoteStatus(q) === 'quoted').length;
 }
+
+export function addSpoken(before: string, said: string) {
+  const b = before.trim(), t = said.trim();
+  if (!b || !t) return b || t;
+  return `${b}${/[.!?,;:]$/.test(b) ? '' : '.'} ${t[0].toUpperCase()}${t.slice(1)}`;
+}

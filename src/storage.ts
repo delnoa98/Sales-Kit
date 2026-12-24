@@ -27,4 +27,3 @@ export function save(name: string, value: unknown) {
   queue = job.catch(() => {});
   return job;
 }
-export const fileUri = path;

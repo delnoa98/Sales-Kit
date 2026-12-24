@@ -14,7 +14,7 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Measures floors, and takes photos for CompanyCam and your quotes.",
         "NSPhotoLibraryUsageDescription": "Adds photos to CompanyCam and your quotes.",
-        "NSMicrophoneUsageDescription": "Records sound when you take a video in CompanyCam.",
+        "NSMicrophoneUsageDescription": "Records sound for CompanyCam videos, and hears the notes you speak.",
         "NSLocationWhenInUseUsageDescription": "Shows where you are on the map so you can log the house you're at.",
         "LSApplicationQueriesSchemes": [
           "tel",
@@ -24,6 +24,13 @@
     },
     "plugins": [
       "./plugins/no-push.js",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Records sound for CompanyCam videos, and hears the notes you speak.",
+          "speechRecognitionPermission": "Turns the notes you speak into text."
+        }
+      ],
       [
         "expo-location",
         {

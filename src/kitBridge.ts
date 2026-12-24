@@ -1,7 +1,7 @@
 export const KIT_URL = 'https://tsr-kit.delnoa98.workers.dev/';
 
 /**
- * Runs inside the Sales Kit page. It hands the saved quotes to the app whenever they change, and turns the three
+ * Runs inside the Sales Kit page. It hands the saved quotes and the sync passcode to the app whenever they change, and turns the three
  * work links into tab switches. The page itself isn't changed, so the web version keeps working the same.
  */
 export const KIT_BRIDGE = `(function(){
@@ -11,7 +11,9 @@ export const KIT_BRIDGE = `(function(){
   function present(){var p=document.body.classList.contains('present');if(p!==shown){shown=p;post({t:'present',on:p})}}
   new MutationObserver(present).observe(document.body,{attributes:true,attributeFilter:['class']});present();
   function send(){try{var q=localStorage.getItem('tsr-quotes')||'[]';if(q!==last){last=q;post({t:'quotes',quotes:JSON.parse(q)})}}catch(e){}}
-  send();setInterval(send,2000);
+  var pass=null;
+  function code(){var e=document.getElementById('kitCode'),v=e?e.value.trim():'';if(v!==pass){pass=v;post({t:'code',code:v})}}
+  send();code();setInterval(function(){send();code()},2000);
   var links={tabCC:'cc',tabBP:'bp',tabVIP:'vip'};
   document.addEventListener('click',function(e){
     var a=e.target&&e.target.closest&&e.target.closest('a');

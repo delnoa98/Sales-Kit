@@ -5,14 +5,14 @@ import { Alert, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, 
 import { addrKey, houseAt, metersBetween, quoteStatus, SAN_ANTONIO, searchable, STATUS, type House, type Point, type Quote, type Status } from './logic';
 import { load, save } from './storage';
 import { C, Chip, ui } from './ui';
+import { VoiceNote } from './VoiceNote';
 
 type Placed = Record<string, Point | 'none'>;
-type Props = { quotes: Quote[]; onQuote: (h: { addr: string; name?: string; notes: string }) => void; onOpenQuotes: () => void };
+type Props = { quotes: Quote[]; houses: House[] | null; keep: (h: House) => House; remove: (h: House) => void; onQuote: (h: { addr: string; name?: string; notes: string }) => void; onOpenQuotes: () => void };
 const HOUSE_STATUSES: Status[] = ['nothome', 'notint', 'interested', 'quoted', 'sold'];
 
-export function MapScreen({ quotes, onQuote, onOpenQuotes }: Props) {
+export function MapScreen({ quotes, houses, keep, remove: drop, onQuote, onOpenQuotes }: Props) {
   const map = useRef<AppleMaps.MapView>(null);
-  const [houses, setHouses] = useState<House[] | null>(null);
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [draft, setDraft] = useState<House | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -22,7 +22,6 @@ export function MapScreen({ quotes, onQuote, onOpenQuotes }: Props) {
   const lookup = useRef(0);
 
   useEffect(() => {
-    load<House[]>('houses', []).then(setHouses);
     load<Placed>('places', {}).then(setPlaced);
     goToMe();
   }, []);
@@ -101,20 +100,10 @@ export function MapScreen({ quotes, onQuote, onOpenQuotes }: Props) {
     else { setQuote(null); setDraft(houses?.find((h) => `h:${h.id}` === id) ?? null); }
   }
 
-  function keep(h: House) {
-    const saved = { ...h, updated: Date.now() };
-    const next = [saved, ...(houses ?? []).filter((x) => x.id !== h.id)];
-    setHouses(next);
-    save('houses', next).catch(() => Alert.alert('Not saved', "Your phone couldn't save that house. Check that it has free storage."));
-    return saved;
-  }
   function remove(h: House) {
     Alert.alert('Delete this house?', h.addr || 'Its notes will be gone too.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => {
-        const next = (houses ?? []).filter((x) => x.id !== h.id);
-        setHouses(next); save('houses', next); setDraft(null);
-      } },
+      { text: 'Delete', style: 'destructive', onPress: () => { drop(h); setDraft(null); } },
     ]);
   }
 
@@ -162,6 +151,7 @@ export function MapScreen({ quotes, onQuote, onOpenQuotes }: Props) {
             </View>
             <TextInput style={ui.input} value={draft.name ?? ''} placeholder="Name" placeholderTextColor={C.dim} onChangeText={(name) => setDraft({ ...draft, name })} />
             <TextInput style={[ui.input, { minHeight: 56 }]} multiline value={draft.notes} placeholder="Notes" placeholderTextColor={C.dim} onChangeText={(notes) => setDraft({ ...draft, notes })} />
+            <VoiceNote key={draft.id} notes={draft.notes} onNotes={(notes) => setDraft((d) => (d && d.id === draft.id ? { ...d, notes } : d))} />
             <View style={ui.row}>
               <Pressable style={[ui.btn, { flex: 1 }]} onPress={() => { keep(draft); setDraft(null); Keyboard.dismiss(); }}><Text style={ui.btnText}>Save</Text></Pressable>
               <Pressable style={[ui.ghost, { flex: 1 }]} onPress={() => { const h = keep({ ...draft, status: 'quoted' }); setDraft(null); onQuote(h); }}><Text style={ui.ghostText}>Start quote</Text></Pressable>
