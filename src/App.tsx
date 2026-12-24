@@ -23,6 +23,7 @@ export default function App() {
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [presenting, setPresenting] = useState(false);
   const kit = useRef<WebHandle>(null);
   const kitReady = useRef(false);
   const pending = useRef<string | null>(null);
@@ -56,7 +57,7 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
-        <View style={s.tabs}>
+        {!(presenting && tab === 'kit') && <View style={s.tabs}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6 }}>
             {TABS.map(([k, label]) => (
               <Pressable key={k} onPress={() => go(k)} style={[s.tab, tab === k && s.on]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
@@ -65,7 +66,7 @@ export default function App() {
             ))}
           </ScrollView>
           <Pressable style={s.gear} onPress={() => setShowSettings(true)} accessibilityLabel="Settings"><Text style={{ color: C.dim, fontSize: 21 }}>⚙︎</Text></Pressable>
-        </View>
+        </View>}
         {/* Web tabs stay loaded once opened, so a half-filled form is still there when you switch back. */}
         <View style={{ flex: 1 }}>
           <Pane show={tab === 'kit'}>
@@ -75,6 +76,7 @@ export default function App() {
                 if (!e.nativeEvent.url.startsWith(KIT_URL)) return;
                 let m; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
                 if (m.t === 'quotes' && Array.isArray(m.quotes)) { setQuotes(m.quotes); save('quotes', m.quotes); }
+                if (m.t === 'present') setPresenting(!!m.on);
                 if (m.t === 'tab' && ['cc', 'bp', 'vip'].includes(m.tab)) go(m.tab);
               }} />
           </Pane>

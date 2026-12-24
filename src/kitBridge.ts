@@ -7,7 +7,9 @@ export const KIT_URL = 'https://tsr-kit.delnoa98.workers.dev/';
 export const KIT_BRIDGE = `(function(){
   if(window.__kitApp)return;window.__kitApp=true;
   var post=function(m){window.ReactNativeWebView.postMessage(JSON.stringify(m))};
-  var last=null;
+  var last=null,shown=false;
+  function present(){var p=document.body.classList.contains('present');if(p!==shown){shown=p;post({t:'present',on:p})}}
+  new MutationObserver(present).observe(document.body,{attributes:true,attributeFilter:['class']});present();
   function send(){try{var q=localStorage.getItem('tsr-quotes')||'[]';if(q!==last){last=q;post({t:'quotes',quotes:JSON.parse(q)})}}catch(e){}}
   send();setInterval(send,2000);
   var links={tabCC:'cc',tabBP:'bp',tabVIP:'vip'};
@@ -15,7 +17,7 @@ export const KIT_BRIDGE = `(function(){
     var a=e.target&&e.target.closest&&e.target.closest('a');
     if(a&&links[a.id]){e.preventDefault();e.stopImmediatePropagation();post({t:'tab',tab:links[a.id],url:a.href})}
   },true);
-  var css=document.createElement('style');css.textContent='#tabCC,#tabBP,#tabVIP{display:none!important}#tabs{display:grid!important;grid-template-columns:repeat(3,1fr)!important}';document.head.appendChild(css);
+  var css=document.createElement('style');css.textContent='#tabCC,#tabBP,#tabVIP{display:none!important}#tabs{grid-template-columns:repeat(3,1fr)!important}';document.head.appendChild(css);
 })();true;`;
 
 const js = (v: string) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
