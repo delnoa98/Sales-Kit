@@ -52,6 +52,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive | tail -n 60
 
+      - name: Check our own native code is inside
+        run: |
+          grep -q "FloorMeasureView" ios/Pods/Pods.xcodeproj/project.pbxproj || { echo "::error::FloorMeasureView was not in the project"; exit 1; }
+          grep -rqa "FloorMeasureView" build/SalesKit.xcarchive/Products/Applications/SalesKit.app --exclude=main.jsbundle || { echo "::error::FloorMeasureView is missing from the app"; exit 1; }
+
       - name: Package SalesKit.ipa
         run: |
           mkdir -p Payload
