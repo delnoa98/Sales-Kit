@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Sales Kit",
+    "slug": "sales-kit",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "scheme": "sales-kit",
+    "ios": {
+      "bundleIdentifier": "com.kaisailabs.saleskit",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Measures floors, and takes photos for CompanyCam and your quotes.",
+        "NSPhotoLibraryUsageDescription": "Adds photos to CompanyCam and your quotes.",
+        "NSMicrophoneUsageDescription": "Records sound when you take a video in CompanyCam.",
+        "NSLocationWhenInUseUsageDescription": "Shows where you are on the map so you can log the house you're at.",
+        "LSApplicationQueriesSchemes": [
+          "tel",
+          "sms"
+        ]
+      }
+    },
+    "plugins": [
+      "./plugins/no-push.js",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Shows where you are on the map so you can log the house you're at.",
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-maps",
+        {
+          "requestLocationPermission": true,
+          "locationPermission": "Shows where you are on the map so you can log the house you're at."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "26.0"
+          }
+        }
+      ]
+    ]
+  }
+}

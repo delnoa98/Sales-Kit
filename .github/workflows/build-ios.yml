@@ -1,0 +1,72 @@
+# Builds Sales Kit for iPhone on GitHub's Macs (free) and attaches an unsigned SalesKit.ipa to a GitHub Release.
+# iloader signs it with your free Apple ID and installs it on the iPhone.
+name: Build iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['link/**', '**.md']
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # iPhone Duo only gives an app its full inner screen when the app is built with Xcode 27.1 or newer.
+      - name: Pick Xcode 27.1+
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v -i -E "beta|release_candidate" | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcodebuild -version
+          xcodebuild -version | grep -Eq 'Xcode (27\.[1-9]|2[89])' || { echo "::error::iPhone Duo full-screen needs Xcode 27.1+"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Install pods
+        run: cd ios && pod install
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/SalesKit.xcworkspace -scheme SalesKit -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/SalesKit.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | tail -n 60
+
+      - name: Package SalesKit.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/SalesKit.xcarchive/Products/Applications/SalesKit.app Payload/
+          ls Payload/SalesKit.app/PlugIns || true
+          zip -qry SalesKit.ipa Payload
+          ls -lh SalesKit.ipa
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Sales Kit build ${{ github.run_number }}
+          body: |
+            Download **SalesKit.ipa** and install it with iloader (free Apple ID; reinstall every 7 days).
+            Commit: ${{ github.sha }}
+          files: SalesKit.ipa
+          make_latest: true

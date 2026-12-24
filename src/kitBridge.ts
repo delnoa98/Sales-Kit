@@ -1,0 +1,31 @@
+export const KIT_URL = 'https://tsr-kit.delnoa98.workers.dev/';
+
+/**
+ * Runs inside the Sales Kit page. It hands the saved quotes to the app whenever they change, and turns the three
+ * work links into tab switches. The page itself isn't changed, so the web version keeps working the same.
+ */
+export const KIT_BRIDGE = `(function(){
+  if(window.__kitApp)return;window.__kitApp=true;
+  var post=function(m){window.ReactNativeWebView.postMessage(JSON.stringify(m))};
+  var last=null;
+  function send(){try{var q=localStorage.getItem('tsr-quotes')||'[]';if(q!==last){last=q;post({t:'quotes',quotes:JSON.parse(q)})}}catch(e){}}
+  send();setInterval(send,2000);
+  var links={tabCC:'cc',tabBP:'bp',tabVIP:'vip'};
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('a');
+    if(a&&links[a.id]){e.preventDefault();e.stopImmediatePropagation();post({t:'tab',tab:links[a.id],url:a.href})}
+  },true);
+  var css=document.createElement('style');css.textContent='#tabCC,#tabBP,#tabVIP{display:none!important}';document.head.appendChild(css);
+})();true;`;
+
+const js = (v: string) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
+
+/** Fills in the quote form. The page only opens its save panel once a price is typed, so the panel is shown directly. */
+export const startQuote = (f: { addr?: string; name?: string; notes?: string }) => `(function(){
+  var b=document.querySelector('#tabs [data-v="calc"]');if(b)b.click();
+  var s=function(id,v,add){var e=document.getElementById(id);if(e&&v){e.value=add&&e.value?e.value+' · '+v:v;e.dispatchEvent(new Event('input',{bubbles:true}))}};
+  s('qAddr',${js(f.addr ?? '')});s('qName',${js(f.name ?? '')});s('qNotes',${js(f.notes ?? '')},true);
+  var p=document.getElementById('savePanel');if(p)p.hidden=false;
+  var pr=document.getElementById('price');if(pr)pr.scrollIntoView({block:'center'});
+})();true;`;
+export const openQuotes = `(function(){var b=document.querySelector('#tabs [data-v="quotes"]');if(b)b.click()})();true;`;
