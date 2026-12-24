@@ -33,3 +33,5 @@ export const startQuote = (f: { addr?: string; name?: string; notes?: string }) 
   var pr=document.getElementById('price');if(pr)pr.scrollIntoView({block:'center'});
 })();true;`;
 export const openQuotes = `(function(){var b=document.querySelector('#tabs [data-v="quotes"]');if(b)b.click()})();true;`;
+/** Same as typing it into the page's own Settings, which saves it and loads the quotes. */
+export const setPasscodeJs = (code: string) => `(function(){var e=document.getElementById('kitCode');if(!e)return;e.value=${js(code)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})();true;`;
