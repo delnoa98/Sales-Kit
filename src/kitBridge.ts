@@ -15,7 +15,7 @@ export const KIT_BRIDGE = `(function(){
     var a=e.target&&e.target.closest&&e.target.closest('a');
     if(a&&links[a.id]){e.preventDefault();e.stopImmediatePropagation();post({t:'tab',tab:links[a.id],url:a.href})}
   },true);
-  var css=document.createElement('style');css.textContent='#tabCC,#tabBP,#tabVIP{display:none!important}';document.head.appendChild(css);
+  var css=document.createElement('style');css.textContent='#tabCC,#tabBP,#tabVIP{display:none!important}#tabs{display:grid!important;grid-template-columns:repeat(3,1fr)!important}';document.head.appendChild(css);
 })();true;`;
 
 const js = (v: string) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
