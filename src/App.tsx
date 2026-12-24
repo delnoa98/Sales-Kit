@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Modal, Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { KIT_BRIDGE, KIT_URL, openQuotes, startQuote } from './kitBridge';
 import { overdue, type Quote } from './logic';
@@ -18,6 +18,7 @@ const DEFAULT_LINKS = { cc: 'https://app.companycam.com', bp: 'https://revamp.bu
 type Settings = { remind: boolean; hour: number; asked: boolean };
 
 export default function App() {
+  const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('kit');
   const [opened, setOpened] = useState<Tab[]>(['kit']);
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -55,19 +56,19 @@ export default function App() {
   function change(next: Settings) { setSettings(next); save('settings', next); }
 
   const due = overdue(quotes);
+  // Every tab has to fit in one row. Side by side the names are about 25 times the letter size, plus the gaps and the gear.
+  const tabFont = Math.max(10.5, Math.min(15, (width - 24 - TABS.length * 10 - 30) / (due ? 27.5 : 25)));
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
         {!(presenting && tab === 'kit') && <View style={s.tabs}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6 }}>
-            {TABS.map(([k, label]) => (
-              <Pressable key={k} onPress={() => go(k)} style={[s.tab, tab === k && s.on]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-                <Text style={[s.tabText, tab === k && { color: '#fff' }]}>{label}{k === 'kit' && due ? ` (${due})` : ''}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <Pressable style={s.gear} onPress={() => setShowSettings(true)} accessibilityLabel="Settings"><Text style={{ color: C.dim, fontSize: 21 }}>⚙︎</Text></Pressable>
+          {TABS.map(([k, label]) => (
+            <Pressable key={k} onPress={() => go(k)} style={[s.tab, tab === k && s.on]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
+              <Text allowFontScaling={false} numberOfLines={1} style={[s.tabText, { fontSize: tabFont }, tab === k && { color: '#fff' }]}>{label}{k === 'kit' && due ? ` (${due})` : ''}</Text>
+            </Pressable>
+          ))}
+          <Pressable style={s.gear} onPress={() => setShowSettings(true)} accessibilityLabel="Settings"><Text allowFontScaling={false} style={{ color: C.dim, fontSize: 20 }}>⚙︎</Text></Pressable>
         </View>}
         {/* Web tabs stay loaded once opened, so a half-filled form is still there when you switch back. */}
         <View style={{ flex: 1 }}>
@@ -122,9 +123,9 @@ const BACKUP: Record<BackupState, string> = {
 };
 const Pane = ({ show, children }: { show: boolean; children: React.ReactNode }) => <View style={[StyleSheet.absoluteFill, !show && { display: 'none' }]}>{children}</View>;
 const s = StyleSheet.create({
-  tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line },
-  tab: { minHeight: 46, paddingHorizontal: 13, justifyContent: 'center', borderBottomWidth: 3, borderColor: 'transparent' },
+  tabs: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line },
+  tab: { minHeight: 46, paddingHorizontal: 5, justifyContent: 'center', borderBottomWidth: 3, borderColor: 'transparent' },
   on: { borderColor: C.go },
-  tabText: { color: C.dim, fontSize: 15, fontWeight: '600' },
-  gear: { width: 46, alignItems: 'center', justifyContent: 'center' },
+  tabText: { color: C.dim, fontWeight: '600' },
+  gear: { width: 30, alignItems: 'center', justifyContent: 'center' },
 });
